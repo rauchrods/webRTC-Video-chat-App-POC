@@ -1,19 +1,49 @@
-import React from "react";
 import { useCallback } from "react";
 import { useState } from "react";
+import { useSocket } from "../context/SocketProvider";
+import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 
 const LobbyScreen = () => {
   const [userInput, setUserInput] = useState({ email: "", room: "" });
+
+  const navigate = useNavigate();
+
+  const socket = useSocket();
+
+  console.log("socket", socket);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setUserInput((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = useCallback((e) => {
+  useEffect(() => {
+    socket.on("joinRoom", handleJoinRoom);
+
+    return () => {
+      socket.off("joinRoom", handleJoinRoom);
+    };
+  }, [socket]);
+
+  const handleJoinRoom = useCallback(
+    (data) => {
+      const { email, room } = data;
+      console.log("User joined room from BE:", data);
+      navigate(`/room/${room}`);
+    },
+    [socket]
+  );
+
+  const handleSubmit = (e) => {
     e.preventDefault();
-    console.log("userInput", userInput);
-  }, []);
+    const trimmedInput = {
+      email: userInput.email.trim(),
+      room: userInput.room.trim(),
+    };
+    console.log("userInput", trimmedInput);
+    socket.emit("joinRoom", trimmedInput);
+  };
 
   return (
     <div>
